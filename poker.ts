@@ -1,116 +1,180 @@
-// Cards are indexed by suit, then by rank from deuce to ace.
-export const ranks = ["2","3","4","5","6","7","8","9","10","J","Q","K","A"];
-export const suits = ["♠","♥","♦","♣"];
-const deck = Array.from({ length: 52 }, (_, i) => i);
+import { deck, result, isExact, openingOdds } from "./cards.ts";
+import data from "./ranks.json" with { type: "json" };
+import oneCard from "./onecard.json" with { type: "json" };
+// One base-five digit per rank (0..4 cards). Two small indexes replace a
+// 5^13 table. Suit masks identify the only possible flush on a given board.
+const low = new Uint16Array(78125),
+  high = new Uint16Array(15625);
+for (const [key, value] of data.low) low[key] = value;
+for (const [key, value] of data.high) high[key] = value;
+const lookup = Uint16Array.from(data.values),
+  flush = Uint16Array.from(data.flushes);
+const lower = deck.map((c) => 5 ** (c % 13) % 78125),
+  upper = deck.map((c) => Math.floor(5 ** (c % 13) / 78125)),
+  bit = deck.map((c) => 1 << (c % 13));
+const suit = deck.map((c) => Math.floor(c / 13));
 
-export function deal() {
-  const remaining = deck.slice();
-  return Array.from({ length: 7 }, () =>
-    remaining.splice(Math.floor(Math.random() * remaining.length), 1)[0]
-  );
-}
-
-function straightHigh(values: number[]) {
-  let run = 0;
-  for (let rank = 14; rank >= 1; rank--) {
-    run = values.includes(rank === 1 ? 14 : rank) ? run + 1 : 0;
-    if (run === 5) return rank + 4;
-  }
-  return 0;
-}
-
-// Put the category above five base-15 digits so kickers break ties in order.
-function score(category: number, values: number[]) {
-  let result = category;
-  for (let i = 0; i < 5; i++) result = result * 15 + (values[i] ?? 0);
-  return result;
-}
-
-export function handScore(cards: number[]) {
-  const counts = Array<number>(15).fill(0);
-  const bySuit: number[][] = [[], [], [], []];
-  for (const card of cards) {
-    const rank = 2 + card % 13;
-    counts[rank]++;
-    bySuit[Math.floor(card / 13)].push(rank);
-  }
-  const values: number[] = [], pairs: number[] = [];
-  let four = 0, three = 0;
-  for (let r = 14; r >= 2; r--) {
-    if (counts[r]) values.push(r);
-    if (counts[r] === 4) four = r;
-    else if (counts[r] === 3 && !three) three = r;
-    else if (counts[r] >= 2) pairs.push(r);
-  }
-  const flush = bySuit.find(group => group.length >= 5);
-  const straightFlush = flush && straightHigh(flush);
-  if (straightFlush) return score(8, [straightFlush]);
-  if (four) return score(7, [four, values.find(r => r !== four)!]);
-  if (three && pairs.length) return score(6, [three, pairs[0]]);
-  if (flush) return score(5, flush.sort((a,b) => b-a));
-  const straight = straightHigh(values);
-  if (straight) return score(4, [straight]);
-  if (three) return score(3, [three, ...values.filter(r => r !== three).slice(0,2)]);
-  if (pairs.length >= 2) return score(2, [pairs[0], pairs[1], values.find(r => r !== pairs[0] && r !== pairs[1])!]);
-  if (pairs.length) return score(1, [pairs[0], ...values.filter(r => r !== pairs[0]).slice(0,3)]);
-  return score(0, values);
-}
-
-export function handName(cards: number[]) {
-  const categories = ["High card", "One pair", "Two pair", "Three of a kind", "Straight", "Flush", "Full house", "Four of a kind", "Straight flush"];
-  const value = handScore(cards);
-  if (value === score(8, [14])) return "Royal flush";
-  return categories[Math.floor(value / 15**5)];
-}
-
-export function odds(known: number[], players: number, runs: number) {
-  if (known.length < 2 || known.length > 7 || new Set(known).size !== known.length ||
-      known.some(c => !Number.isInteger(c) || c < 0 || c >= 52)) {
-    throw new RangeError("Provide two hole cards and up to five board cards, all distinct.");
-  }
-  if (!Number.isInteger(players) || players < 2 || players > 10 || !Number.isSafeInteger(runs) || runs < 1) {
-    throw new RangeError("Use 2–10 players and a positive whole number of trials.");
-  }
-  const remaining = deck.filter(card => !known.includes(card));
-  const exact = known.length === 7 && players === 2;
-  let wins = 0, ties = 0, total = 0;
-  if (exact) {
-    const hero = handScore(known);
-    const board = known.slice(2);
-    for (let i = 0; i < remaining.length; i++) {
-      for (let j = i+1; j < remaining.length; j++) {
-        const opponent = handScore([...board, remaining[i], remaining[j]]);
-        total++;
-        if (hero > opponent) wins++;
-        if (hero === opponent) ties++;
-      }
+function scorer() {
+  let l = 0,
+    h = 0,
+    flushSuit = -1,
+    mask = 0;
+  const counts = new Uint8Array(4);
+  function board(cards: number[]) {
+    counts.fill(0);
+    l = 0;
+    h = 0;
+    flushSuit = -1;
+    mask = 0;
+    for (const c of cards) {
+      l += lower[c];
+      h += upper[c];
+      if (++counts[suit[c]] === 3) flushSuit = suit[c];
     }
-  } else {
-    // Repeatable samples keep the estimate stable when revisiting a street.
-    let seed = 17 + known.length * 31 + players;
-    const missing = 7 - known.length;
-    const needed = missing + 2 * (players - 1);
-    for (; total < runs; total++) {
-      for (let i = 0; i < needed; i++) {
-        seed = (seed * 1664525 + 1013904223) >>> 0;
-        const j = i + Math.floor(seed / 4294967296 * (remaining.length - i));
-        [remaining[i], remaining[j]] = [remaining[j], remaining[i]];
-      }
-      const board = [...known.slice(2), ...remaining.slice(0, missing)];
-      const hero = handScore([known[0], known[1], ...board]);
-      let winners = 1;
-      for (let i = missing; i < needed; i += 2) {
-        const opponent = handScore([remaining[i], remaining[i+1], ...board]);
-        if (opponent > hero) {
-          winners = 0;
-          break;
+    if (flushSuit >= 0)
+      for (const c of cards) if (suit[c] === flushSuit) mask |= bit[c];
+  }
+  function rank(a: number, b: number) {
+    if (flushSuit >= 0) {
+      const value =
+        flush[
+          mask |
+            (suit[a] === flushSuit ? bit[a] : 0) |
+            (suit[b] === flushSuit ? bit[b] : 0)
+        ];
+      if (value) return value;
+    }
+    return lookup[low[l + lower[a] + lower[b]] + high[h + upper[a] + upper[b]]];
+  }
+  return { board, rank };
+}
+
+export function showdown(cards: number[]) {
+  const s = scorer();
+  s.board(cards.slice(2));
+  return s.rank(cards[0], cards[1]);
+}
+
+export function odds(known: number[], players = 2, runs = 20000) {
+  if (
+    known.length < 2 ||
+    known.length > 7 ||
+    new Set(known).size !== known.length ||
+    known.some((c) => !Number.isInteger(c) || c < 0 || c >= 52)
+  )
+    throw RangeError("Invalid or duplicate cards");
+  if (!Number.isInteger(players) || players < 2 || players > 10)
+    throw RangeError("Choose 2 to 10 players");
+  const [a, b] = known;
+  if (players === 2 && known.length === 2) return openingOdds(known);
+  if (players === 2 && known.length === 3) {
+    const hi = Math.max(a % 13, b % 13),
+      lo = Math.min(a % 13, b % 13);
+    const index = suit[a] === suit[b] ? 13 * hi + lo : 13 * lo + hi;
+
+    const c = known[2],
+      matching = suit[a] === suit[c] || suit[b] === suit[c];
+    const group = matching
+      ? suit[a] === suit[b] || (suit[a] === suit[c] ? a % 13 : b % 13) === hi
+        ? 1
+        : 2
+      : 0;
+    const row = oneCard[index * 39 + 3 * (c % 13) + group]!;
+    return result(row[0], row[1], row[2], "lookup");
+  }
+  const rest = deck.filter((c) => !known.includes(c)),
+    board = known.slice(2),
+    s = scorer();
+  let wins = 0,
+    ties = 0,
+    total = 0;
+  if (isExact(known.length, players)) {
+    // Visit each unordered runout once. The last two cards are the opponent's.
+    const used = new Uint8Array(rest.length);
+    const beaten = new Uint8Array(52),
+      safe = new Uint8Array(52);
+    function complete(start: number) {
+      if (board.length < 5) {
+        for (let i = start; i <= rest.length - (5 - board.length); i++) {
+          used[i] = 1;
+          board.push(rest[i]);
+          complete(i + 1);
+          board.pop();
+          used[i] = 0;
         }
-        if (opponent === hero) winners++;
+        return;
       }
-      if (winners === 1) wins++;
-      if (winners > 1) ties++;
+      s.board(board);
+      const hero = s.rank(a, b);
+      let weaker = 0,
+        equal = 0,
+        blockedWins = 0,
+        blockedSafe = 0;
+      if (players === 3) {
+        beaten.fill(0);
+        safe.fill(0);
+      }
+      for (let i = 0; i < rest.length; i++) {
+        if (used[i]) continue;
+        for (let j = 0; j < i; j++) {
+          if (used[j]) continue;
+          const other = s.rank(rest[i], rest[j]);
+          if (hero > other) continue;
+          if (players === 3) {
+            // Each previously eligible hand sharing i or j is incompatible.
+            blockedSafe += safe[i]++ + safe[j]++;
+            if (hero < other) blockedWins += beaten[i]++ + beaten[j]++;
+          }
+          if (hero < other) weaker++;
+          else equal++;
+        }
+      }
+      if (players === 2) {
+        wins += weaker;
+        ties += equal;
+        total += 990;
+      } else {
+        const winPairs = (weaker * (weaker - 1)) / 2 - blockedWins;
+        const notLost = weaker + equal;
+        wins += winPairs;
+        ties += (notLost * (notLost - 1)) / 2 - blockedSafe - winPairs;
+        total += (990 * 903) / 2;
+      }
     }
+    complete(0);
+    return result(wins, ties, total - wins - ties, "enumeration");
   }
-  return { win: wins / total, tie: ties / total, loss: (total-wins-ties) / total,
-    exact, total };
+
+  // Multiway only. Draw all missing cards without replacement.
+  if (!Number.isSafeInteger(runs) || runs < 1)
+    throw RangeError("Invalid sample count");
+  let seed = 374761393;
+  const missing = 5 - board.length,
+    needed = missing + 2 * (players - 1);
+  for (let i = 0; i < runs; i++) {
+    for (let j = 0; j < needed; j++) {
+      seed ^= seed << 13;
+      seed ^= seed >>> 17;
+      seed ^= seed << 5;
+      const k = j + Math.floor(((seed >>> 0) / 4294967296) * (rest.length - j));
+      const temp = rest[j];
+      rest[j] = rest[k];
+      rest[k] = temp;
+    }
+    for (let j = 0; j < missing; j++) board[5 - missing + j] = rest[j];
+    s.board(board);
+    const hero = s.rank(a, b);
+    let outcome = 1;
+    for (let j = missing; j < needed; j += 2) {
+      const rival = s.rank(rest[j], rest[j + 1]);
+      if (rival < hero) {
+        outcome = -1;
+        break;
+      }
+      if (rival === hero) outcome = 0;
+    }
+    if (outcome === 1) wins++;
+    if (outcome === 0) ties++;
+  }
+  return result(wins, ties, runs - wins - ties, "sample");
 }

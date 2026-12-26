@@ -1,1 +1,18 @@
-{"type":"module","private":true}
+{
+  "name": "holdem-probability",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "verify": "node --experimental-strip-types verify.mjs",
+    "benchmark": "node --experimental-strip-types benchmark.mjs"
+  },
+  "dependencies": {
+    "react": "19.2.4",
+    "react-dom": "19.2.4"
+  },
+  "devDependencies": {
+    "vite": "^7.3.0"
+  }
+}

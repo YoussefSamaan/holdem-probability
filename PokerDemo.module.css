@@ -1,0 +1,304 @@
+.table.table {
+  --ink: #baf6d8;
+  --line: #ffffff45;
+  color: white;
+}
+.game:not([hidden]),
+.picker {
+  width: min(86cqw, 590px);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: min(3.2cqh, 22px);
+}
+.stats {
+  display: flex;
+  gap: 5cqw;
+  align-items: center;
+  color: var(--ink);
+  font: italic clamp(18px, 4cqw, 27px)/1 var(--serif);
+  font-variant-numeric: lining-nums;
+}
+.stats strong {
+  font: 500 min(12cqw, 13cqh, 84px)/1.2 var(--serif);
+  letter-spacing: -0.055em;
+  color: white;
+}
+.breakdown {
+  display: grid;
+  gap: 0.55em;
+  font: 400 clamp(11px, 2.2cqw, 14px)/1 var(--sans);
+  color: #cde8dc;
+  border-left: 1px solid var(--line);
+  padding-left: 5cqw;
+}
+.breakdown span {
+  display: flex;
+  justify-content: space-between;
+  gap: 2cqw;
+}
+.breakdown b {
+  color: white;
+  font: 500 1em var(--mono);
+}
+.cards {
+  --width: min(10.7cqw, 12cqh, 72px);
+  display: flex;
+  gap: 4cqw;
+}
+.group {
+  display: grid;
+  grid-auto-columns: var(--width);
+  gap: min(1.25cqw, 10px);
+}
+.group > span:first-child {
+  color: #cde8dc;
+  grid-row: 1;
+  grid-column: 1 / span 2;
+  text-align: center;
+  white-space: nowrap;
+}
+.group:last-child > span:first-child {
+  grid-column: 1 / span 5;
+}
+.card,
+.back {
+  grid-row: 2;
+  position: relative;
+  width: var(--width);
+  aspect-ratio: 0.69;
+  border-radius: min(1.15cqw, 8px);
+  display: grid;
+  place-items: center;
+  box-shadow: 0 5px 14px #11493924;
+}
+.card,
+.deck button {
+  background: white;
+  border: 1px solid #13181f1a;
+  font:
+    bold calc(var(--width) * 0.33)/1 Georgia,
+    serif;
+  color: #13181f;
+  transition: transform 0.2s;
+}
+.card span {
+  position: absolute;
+  left: 9%;
+  top: 6%;
+  letter-spacing: -0.05em;
+}
+.card span:last-child {
+  inset: auto 9% 6% auto;
+  transform: rotate(180deg);
+}
+.card b {
+  font-size: 1.65em;
+  font-weight: 400;
+}
+.card:hover,
+.deck button:enabled:hover {
+  transform: translateY(-4px);
+}
+.card[data-suit="1"],
+.card[data-suit="2"],
+.deck button[data-suit="1"],
+.deck button[data-suit="2"] {
+  color: #da324c;
+}
+.back {
+  background: repeating-linear-gradient(
+    45deg,
+    #ffffff15 0 1px,
+    transparent 1px 6px
+  );
+  border: 1px dashed #ffffff85;
+  color: var(--ink);
+  box-shadow: none;
+  font-size: clamp(16px, 4cqw, 26px);
+}
+.back:hover {
+  background: #ffffff26;
+}
+.deck button:enabled:hover {
+  background: #e5ecff;
+}
+.hint,
+.counter {
+  font-size: clamp(11px, 2.3cqw, 14px);
+  color: #cde8dc;
+}
+.counter {
+  text-align: center;
+}
+.counter div {
+  display: flex;
+  margin-top: 4px;
+  background: white;
+  border-radius: 20px;
+  border: 1px solid #00684730;
+}
+.counter button {
+  width: 32px;
+  height: 32px;
+  color: #006847;
+  font-size: 18px;
+}
+.counter input {
+  color: #06392f;
+  appearance: textfield;
+  width: 5ch;
+  font: 500 14px var(--mono);
+  text-align: center;
+}
+.counter input::-webkit-inner-spin-button {
+  appearance: none;
+}
+.game > div:last-child button {
+  min-width: min(30cqw, 142px);
+  gap: 7px;
+}
+.game > div:last-child button,
+.picker > div:last-child button {
+  color: #06392f;
+  background: #f0fff7;
+}
+.game > div:last-child button:hover,
+.picker > div:last-child button:hover {
+  background: #ceffe6;
+}
+.picker h2 {
+  font: 500 min(7cqw, 8cqh, 42px)/1.1 var(--serif);
+}
+.deck {
+  display: grid;
+  width: 100%;
+  grid-template-columns: repeat(13, 1fr);
+  gap: min(0.8cqw, 6px);
+}
+.game > div:last-child .dealNext {
+  background: #101318;
+  color: white;
+}
+.game > div:last-child .dealNext:hover {
+  background: #282e36;
+}
+.deck button {
+  display: grid;
+  place-content: center;
+  min-height: min(14cqh, 65px);
+  font-size: clamp(12px, 3cqw, 21px);
+  line-height: 1.1;
+  border-radius: 6px;
+}
+.deck button:disabled {
+  opacity: 0.28;
+}
+@container (max-width:460px) {
+  .group > span:first-child {
+    font-size: 9px;
+    letter-spacing: 0.04em;
+  }
+  .picker {
+    width: 96%;
+  }
+  .deck {
+    grid-template-columns: repeat(7, 1fr);
+  }
+  .deck button {
+    min-height: 7cqh;
+    display: flex;
+    align-items: center;
+    gap: 2px;
+  }
+  .deck button:nth-child(13n + 1) {
+    grid-column: 1;
+  }
+}
+@container (max-height: 460px) {
+  .game:not([hidden]),
+  .picker {
+    gap: 3cqh;
+  }
+  .hint {
+    margin-top: 0;
+  }
+  .breakdown {
+    font-size: 11px;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .card {
+    animation: reveal 0.4s ease-out backwards;
+  }
+  .group:last-child .card:nth-child(3) {
+    animation-delay: 0.06s;
+  }
+  .group:last-child .card:nth-child(4) {
+    animation-delay: 0.12s;
+  }
+  @keyframes reveal {
+    from {
+      opacity: 0;
+      transform: perspective(450px) rotateY(65deg);
+    }
+  }
+}
+@container (max-height: 320px) {
+  .game:not([hidden]),
+  .picker {
+    gap: 2cqh;
+  }
+  .hint {
+    display: none;
+  }
+}
+.hint {
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+.counts {
+  display: flex;
+  justify-content: center;
+  gap: 1.8cqw;
+  flex-wrap: wrap;
+  font: 400 clamp(10px, 1.95cqw, 13px)/1.4 var(--mono);
+  margin-top: 5px;
+  color: #fff;
+}
+@container (max-height:460px) {
+  .game:not([hidden]) {
+    gap: 1.7cqh;
+  }
+}
+@container (max-height:320px) {
+  .hint {
+    display: block;
+  }
+  .counts {
+    display: none;
+  }
+  .group > span:first-child {
+    display: none;
+  }
+}
+
+.counts span {
+  white-space: nowrap;
+}
+@container (max-width:500px) {
+  .counts span {
+    display: block;
+    width: 30%;
+    white-space: normal;
+    text-align: center;
+    max-width: 12ch;
+  }
+  .counts {
+    font-size: 10px;
+    line-height: 1.2;
+  }
+  .stats strong {
+    font-size: min(11cqw, 12cqh);
+  }
+}
