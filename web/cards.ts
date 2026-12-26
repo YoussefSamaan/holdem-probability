@@ -104,7 +104,7 @@ export function handName(cards: number[]) {
   return categories[Math.floor(value / 15 ** 5)];
 }
 
-import starts from "./preflop.json" with { type: "json" };
+import starts from "../data/preflop.json" with { type: "json" };
 
 export function result(
   wins: number,

@@ -6,7 +6,7 @@ import { deck } from "./cards.ts";
 // Independent reference: try every five-card subset using the original CSV.
 const ranks = [new Map(), new Map()];
 const primes = [2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37, 41];
-readFileSync("hand_rankings.csv", "utf8")
+readFileSync(new URL("../data/hand_rankings.csv", import.meta.url), "utf8")
   .trim()
   .split("\n")
   .forEach((line, i) => {

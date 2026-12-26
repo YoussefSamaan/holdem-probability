@@ -5,9 +5,10 @@ import json
 import math
 from pathlib import Path
 
+data = Path(__file__).resolve().parents[1] / "data"
 primes = [2,3,5,7,11,13,17,19,23,29,31,37,41]
 rank = {}
-with open("hand_rankings.csv") as source:
+with (data / "hand_rankings.csv").open() as source:
     for i, (product, faces, flush, _) in enumerate(csv.reader(source), 1):
         values = ["23456789TJQKA".index(f) for f in faces.split()]
         assert math.prod(primes[v] for v in values) == int(product)
@@ -34,4 +35,4 @@ flushes = [0]*8192
 for size in [5,6,7]:
     for cards in itertools.combinations(range(13),size):
         flushes[sum(1<<r for r in cards)] = min(rank[five,1] for five in itertools.combinations(cards,5))
-Path("ranks.json").write_text(json.dumps(dict(low=low,high=high,values=values,flushes=flushes),separators=(',',':'))+'\n')
+(data / "ranks.json").write_text(json.dumps(dict(low=low,high=high,values=values,flushes=flushes),separators=(',',':'))+'\n')

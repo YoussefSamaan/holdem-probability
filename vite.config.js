@@ -1,1 +1,6 @@
-export default { base: "./", esbuild: { jsx: "automatic" } };
+export default {
+  root: "web",
+  base: "./",
+  build: { outDir: "../dist", emptyOutDir: true },
+  esbuild: { jsx: "automatic" },
+};

@@ -5,8 +5,8 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build",
-    "verify": "node --experimental-strip-types verify.mjs",
-    "benchmark": "node --experimental-strip-types benchmark.mjs"
+    "verify": "node --experimental-strip-types web/verify.mjs",
+    "benchmark": "node --experimental-strip-types web/benchmark.mjs"
   },
   "dependencies": {
     "react": "19.2.4",

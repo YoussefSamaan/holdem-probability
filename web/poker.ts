@@ -1,6 +1,6 @@
 import { deck, result, isExact, openingOdds } from "./cards.ts";
-import data from "./ranks.json" with { type: "json" };
-import oneCard from "./onecard.json" with { type: "json" };
+import data from "../data/ranks.json" with { type: "json" };
+import oneCard from "../data/onecard.json" with { type: "json" };
 // One base-five digit per rank (0..4 cards). Two small indexes replace a
 // 5^13 table. Suit masks identify the only possible flush on a given board.
 const low = new Uint16Array(78125),

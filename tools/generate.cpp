@@ -1,4 +1,5 @@
-// c++ -std=c++17 -O3 generate.cpp -o generate && ./generate > preflop.json
+// From the repo root: c++ -std=c++17 -O3 tools/generate.cpp -o generate
+// Run in the data directory: (cd data && ../generate > preflop.json)
 #include <algorithm>
 #include <array>
 #include <cassert>
